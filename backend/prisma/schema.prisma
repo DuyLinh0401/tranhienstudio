@@ -1,0 +1,723 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CONSULTING
+  QUOTED
+  COMPLETED
+  REJECTED
+}
+
+// 1. Roles
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(100)
+  code        String   @unique @db.VarChar(50)
+  description String?  @db.Text
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+// 2. Permissions
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(100)
+  code        String   @unique @db.VarChar(100)
+  module      String?  @db.VarChar(50)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+// 3. RolePermissions
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// 4. Users
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  roleId       String?   @map("role_id") @db.Uuid
+  fullName     String    @map("full_name") @db.VarChar(150)
+  email        String    @unique @db.VarChar(255)
+  phone        String?   @db.VarChar(30)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  avatarUrl    String?   @map("avatar_url") @db.Text
+  status             Boolean   @default(true)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  role         Role?         @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  mediaFiles   Media[]
+  projects     Project[]
+  posts        Post[]
+  assignedLeads Lead[]       @relation("AssignedLeads")
+  leadNotes    LeadNote[]
+  activityLogs ActivityLog[]
+
+  @@map("users")
+}
+
+// 5. Company Profiles
+model CompanyProfile {
+  id           String   @id @default(uuid()) @db.Uuid
+  companyName  String   @map("company_name") @db.VarChar(255)
+  legalName    String?  @map("legal_name") @db.VarChar(255)
+  taxCode      String?  @map("tax_code") @db.VarChar(50)
+  slogan       String?  @db.VarChar(255)
+  description  String?  @db.Text
+  logoUrl      String?  @map("logo_url") @db.Text
+  faviconUrl   String?  @map("favicon_url") @db.Text
+  address      String?  @db.Text
+  workingHours String?  @map("working_hours") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("company_profiles")
+}
+
+// 6. Contact Settings
+model ContactSetting {
+  id             String   @id @default(uuid()) @db.Uuid
+  label          String?  @db.VarChar(100)
+  phone          String?  @db.VarChar(30)
+  hotline        String?  @db.VarChar(30)
+  email          String?  @db.VarChar(255)
+  address        String?  @db.Text
+  googleMapEmbed String?  @map("google_map_embed") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("contact_settings")
+}
+
+// 7. Social Links
+model SocialLink {
+  id        String   @id @default(uuid()) @db.Uuid
+  platform  String   @db.VarChar(50)
+  url       String   @db.Text
+  icon      String?  @db.VarChar(100)
+  sortOrder Int      @default(0) @map("sort_order")
+  status    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("social_links")
+}
+
+// 8. Site Settings
+model SiteSetting {
+  id           String   @id @default(uuid()) @db.Uuid
+  settingKey   String   @unique @map("setting_key") @db.VarChar(100)
+  settingValue Json?    @map("setting_value")
+  settingGroup String?  @map("setting_group") @db.VarChar(50)
+  description  String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("site_settings")
+}
+
+// 9. SEO Settings
+model SeoSetting {
+  id              String   @id @default(uuid()) @db.Uuid
+  pageKey         String   @unique @map("page_key") @db.VarChar(100)
+  title           String?  @db.VarChar(255)
+  metaDescription String?  @map("meta_description") @db.VarChar(500)
+  keywords        String?  @db.Text
+  canonicalUrl    String?  @map("canonical_url") @db.Text
+  ogTitle         String?  @map("og_title") @db.VarChar(255)
+  ogDescription   String?  @map("og_description") @db.VarChar(500)
+  ogImageUrl      String?  @map("og_image_url") @db.Text
+  robots          String?  @db.VarChar(100)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("seo_settings")
+}
+
+// 10. Media
+model Media {
+  id           String   @id @default(uuid()) @db.Uuid
+  fileName     String   @map("file_name") @db.VarChar(255)
+  originalName String?  @map("original_name") @db.VarChar(255)
+  fileUrl      String   @map("file_url") @db.Text
+  provider     String?  @db.VarChar(50)
+  publicId     String?  @map("public_id") @db.VarChar(255)
+  mimeType     String?  @map("mime_type") @db.VarChar(100)
+  fileSize     BigInt?  @map("file_size")
+  width        Int?
+  height       Int?
+  altText      String?  @map("alt_text") @db.VarChar(255)
+  caption      String?  @db.Text
+  createdBy    String?  @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  creator            User?               @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  bannerImages       Banner[]            @relation("BannerImage")
+  bannerMobileImages Banner[]            @relation("BannerMobileImage")
+  serviceThumbnails  Service[]           @relation("ServiceThumbnail")
+  serviceBanners     Service[]           @relation("ServiceBanner")
+  projectCategories  ProjectCategory[]
+  designStyles       DesignStyle[]
+  projectThumbnails  Project[]           @relation("ProjectThumbnail")
+  projectImages      ProjectImage[]
+  videoThumbnails    Video[]
+  postThumbnails     Post[]
+  testimonialAvatars Testimonial[]
+  workProcessImages  WorkProcess[]
+
+  @@map("media")
+}
+
+// 11. Banners
+model Banner {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String?  @db.VarChar(255)
+  subtitle      String?  @db.Text
+  imageId       String?  @map("image_id") @db.Uuid
+  mobileImageId String?  @map("mobile_image_id") @db.Uuid
+  buttonText    String?  @map("button_text") @db.VarChar(100)
+  buttonUrl     String?  @map("button_url") @db.Text
+  position      String   @default("HOME_HERO") @db.VarChar(50)
+  sortOrder     Int      @default(0) @map("sort_order")
+  status        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  image       Media? @relation("BannerImage", fields: [imageId], references: [id], onDelete: SetNull)
+  mobileImage Media? @relation("BannerMobileImage", fields: [mobileImageId], references: [id], onDelete: SetNull)
+
+  @@map("banners")
+}
+
+// 12. Menus
+model Menu {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  code      String   @unique @db.VarChar(50)
+  status    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  items MenuItem[]
+
+  @@map("menus")
+}
+
+// 13. MenuItems
+model MenuItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  menuId    String   @map("menu_id") @db.Uuid
+  parentId  String?  @map("parent_id") @db.Uuid
+  label     String   @db.VarChar(100)
+  url       String?  @db.Text
+  target    String   @default("_self") @db.VarChar(20)
+  sortOrder Int      @default(0) @map("sort_order")
+  status    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  menu     Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent   MenuItem?  @relation("MenuSubItems", fields: [parentId], references: [id], onDelete: Cascade)
+  children MenuItem[] @relation("MenuSubItems")
+
+  @@map("menu_items")
+}
+
+// 14. Services
+model Service {
+  id               String        @id @default(uuid()) @db.Uuid
+  name             String        @db.VarChar(255)
+  slug             String        @unique @db.VarChar(255)
+  shortDescription String?       @map("short_description") @db.Text
+  content          String?       @db.Text
+  thumbnailId      String?       @map("thumbnail_id") @db.Uuid
+  bannerId         String?       @map("banner_id") @db.Uuid
+  status           ContentStatus @default(DRAFT)
+  featured         Boolean       @default(false)
+  sortOrder        Int           @default(0) @map("sort_order")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  thumbnail       Media?           @relation("ServiceThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+  banner          Media?           @relation("ServiceBanner", fields: [bannerId], references: [id], onDelete: SetNull)
+  features        ServiceFeature[]
+  pricingPackages PricingPackage[]
+  leadServices    LeadService[]
+
+  @@map("services")
+}
+
+// 15. ServiceFeatures
+model ServiceFeature {
+  id          String   @id @default(uuid()) @db.Uuid
+  serviceId   String   @map("service_id") @db.Uuid
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  icon        String?  @db.VarChar(100)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_features")
+}
+
+// 16. PricingPackages
+model PricingPackage {
+  id          String   @id @default(uuid()) @db.Uuid
+  serviceId   String?  @map("service_id") @db.Uuid
+  name        String   @db.VarChar(255)
+  description String?  @db.Text
+  price       Decimal? @db.Decimal(15, 2)
+  priceUnit   String?  @map("price_unit") @db.VarChar(50)
+  features    Json?
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@map("pricing_packages")
+}
+
+// 17. ProjectCategories
+model ProjectCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(150)
+  description String?  @db.Text
+  imageId     String?  @map("image_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  image    Media?    @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  projects Project[]
+
+  @@map("project_categories")
+}
+
+// 18. DesignStyles
+model DesignStyle {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(150)
+  description String?  @db.Text
+  content     String?  @db.Text
+  imageId     String?  @map("image_id") @db.Uuid
+  status      Boolean  @default(true)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  image    Media?         @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  features StyleFeature[]
+  projects ProjectStyle[]
+
+  @@map("design_styles")
+}
+
+// 19. StyleFeatures
+model StyleFeature {
+  id          String   @id @default(uuid()) @db.Uuid
+  styleId     String   @map("style_id") @db.Uuid
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  icon        String?  @db.VarChar(100)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  style DesignStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
+
+  @@map("style_features")
+}
+
+// 20. Projects
+model Project {
+  id               String        @id @default(uuid()) @db.Uuid
+  categoryId       String?       @map("category_id") @db.Uuid
+  name             String        @db.VarChar(255)
+  slug             String        @unique @db.VarChar(255)
+  location         String?       @db.VarChar(255)
+  area             Decimal?      @db.Decimal(10, 2)
+  areaUnit         String?       @default("m2") @map("area_unit") @db.VarChar(20)
+  bedrooms         Int?
+  completionYear   Int?          @map("completion_year")
+  shortDescription String?       @map("short_description") @db.Text
+  content          String?       @db.Text
+  thumbnailId      String?       @map("thumbnail_id") @db.Uuid
+  status           ContentStatus @default(DRAFT)
+  featured         Boolean       @default(false)
+  sortOrder        Int           @default(0) @map("sort_order")
+  createdBy        String?       @map("created_by") @db.Uuid
+  publishedAt      DateTime?     @map("published_at") @db.Timestamptz
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  category     ProjectCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  thumbnail    Media?           @relation("ProjectThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+  creator      User?            @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  images       ProjectImage[]
+  styles       ProjectStyle[]
+  tags         ProjectTagMap[]
+  videos       Video[]
+  testimonials Testimonial[]
+
+  @@index([categoryId], map: "idx_projects_category")
+  @@index([status], map: "idx_projects_status")
+  @@map("projects")
+}
+
+// 21. ProjectImages
+model ProjectImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  mediaId   String   @map("media_id") @db.Uuid
+  roomName  String?  @map("room_name") @db.VarChar(100)
+  caption   String?  @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  isCover   Boolean  @default(false) @map("is_cover")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, mediaId])
+  @@map("project_images")
+}
+
+// 22. ProjectStyles
+model ProjectStyle {
+  projectId String @map("project_id") @db.Uuid
+  styleId   String @map("style_id") @db.Uuid
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  style   DesignStyle @relation(fields: [styleId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, styleId])
+  @@map("project_styles")
+}
+
+// 23. ProjectTags
+model ProjectTag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  slug      String   @unique @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  projects ProjectTagMap[]
+
+  @@map("project_tags")
+}
+
+// 24. ProjectTagMaps
+model ProjectTagMap {
+  projectId String @map("project_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  project Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag     ProjectTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@map("project_tag_maps")
+}
+
+// 25. Videos
+model Video {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String?  @map("project_id") @db.Uuid
+  title       String   @db.VarChar(255)
+  videoUrl    String   @map("video_url") @db.Text
+  provider    String?  @db.VarChar(50)
+  thumbnailId String?  @map("thumbnail_id") @db.Uuid
+  description String?  @db.Text
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  thumbnail Media?   @relation(fields: [thumbnailId], references: [id], onDelete: SetNull)
+
+  @@map("videos")
+}
+
+// 26. PostCategories
+model PostCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(150)
+  description String?  @db.Text
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  posts Post[]
+
+  @@map("post_categories")
+}
+
+// 27. Posts
+model Post {
+  id          String        @id @default(uuid()) @db.Uuid
+  categoryId  String?       @map("category_id") @db.Uuid
+  authorId    String?       @map("author_id") @db.Uuid
+  title       String        @db.VarChar(255)
+  slug        String        @unique @db.VarChar(255)
+  summary     String?       @db.Text
+  content     String        @db.Text
+  thumbnailId String?       @map("thumbnail_id") @db.Uuid
+  status      ContentStatus @default(DRAFT)
+  featured    Boolean       @default(false)
+  publishedAt DateTime?     @map("published_at") @db.Timestamptz
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  category  PostCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  thumbnail Media?        @relation(fields: [thumbnailId], references: [id], onDelete: SetNull)
+  tags      PostTagMap[]
+
+  @@index([categoryId], map: "idx_posts_category")
+  @@index([status], map: "idx_posts_status")
+  @@map("posts")
+}
+
+// 28. Tags
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  slug      String   @unique @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  posts PostTagMap[]
+
+  @@map("tags")
+}
+
+// 29. PostTagMaps
+model PostTagMap {
+  postId String @map("post_id") @db.Uuid
+  tagId  String @map("tag_id") @db.Uuid
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tag_maps")
+}
+
+// 30. FaqCategories
+model FaqCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(150)
+  description String?  @db.Text
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  faqs Faq[]
+
+  @@map("faq_categories")
+}
+
+// 31. Faqs
+model Faq {
+  id         String   @id @default(uuid()) @db.Uuid
+  categoryId String?  @map("category_id") @db.Uuid
+  question   String   @db.Text
+  answer     String   @db.Text
+  sortOrder  Int      @default(0) @map("sort_order")
+  status     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  category FaqCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@map("faqs")
+}
+
+// 32. Testimonials
+model Testimonial {
+  id               String   @id @default(uuid()) @db.Uuid
+  customerName     String   @map("customer_name") @db.VarChar(150)
+  customerPosition String?  @map("customer_position") @db.VarChar(150)
+  content          String   @db.Text
+  rating           Int?     @db.SmallInt
+  avatarId         String?  @map("avatar_id") @db.Uuid
+  projectId        String?  @map("project_id") @db.Uuid
+  status           Boolean  @default(true)
+  sortOrder        Int      @default(0) @map("sort_order")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  avatar  Media?   @relation(fields: [avatarId], references: [id], onDelete: SetNull)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@map("testimonials")
+}
+
+// 33. WorkProcesses
+model WorkProcess {
+  id          String   @id @default(uuid()) @db.Uuid
+  stepNumber  Int      @map("step_number")
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  icon        String?  @db.VarChar(100)
+  imageId     String?  @map("image_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  status      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  image Media? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@map("work_processes")
+}
+
+// 34. Customers
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  fullName  String   @map("full_name") @db.VarChar(150)
+  phone     String?  @db.VarChar(30)
+  email     String?  @db.VarChar(255)
+  address   String?  @db.Text
+  notes     String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  leads Lead[]
+
+  @@map("customers")
+}
+
+// 35. Leads
+model Lead {
+  id           String     @id @default(uuid()) @db.Uuid
+  customerId   String?    @map("customer_id") @db.Uuid
+  fullName     String     @map("full_name") @db.VarChar(150)
+  phone        String     @db.VarChar(30)
+  email        String?    @db.VarChar(255)
+  propertyType String?    @map("property_type") @db.VarChar(100)
+  area         Decimal?   @db.Decimal(10, 2)
+  budgetMin    Decimal?   @map("budget_min") @db.Decimal(15, 2)
+  budgetMax    Decimal?   @map("budget_max") @db.Decimal(15, 2)
+  message      String?    @db.Text
+  source       String?    @db.VarChar(100)
+  status       LeadStatus @default(NEW)
+  assignedTo   String?    @map("assigned_to") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  customer     Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  assignedUser User?         @relation("AssignedLeads", fields: [assignedTo], references: [id], onDelete: SetNull)
+  services     LeadService[]
+  notes        LeadNote[]
+
+  @@index([status], map: "idx_leads_status")
+  @@index([createdAt], map: "idx_leads_created_at")
+  @@map("leads")
+}
+
+// 36. LeadServices
+model LeadService {
+  leadId    String @map("lead_id") @db.Uuid
+  serviceId String @map("service_id") @db.Uuid
+
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, serviceId])
+  @@map("lead_services")
+}
+
+// 37. LeadNotes
+model LeadNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  leadId    String   @map("lead_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  lead Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("lead_notes")
+}
+
+// 38. ActivityLogs
+model ActivityLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  action      String   @db.VarChar(100)
+  entityType  String?  @map("entity_type") @db.VarChar(100)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId], map: "idx_activity_logs_user")
+  @@map("activity_logs")
+}
+
+// 39. EmailVerifications
+model EmailVerification {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String    @db.VarChar(255)
+  otpHash    String    @map("otp_hash") @db.VarChar(255)
+  purpose    String    @default("register") @db.VarChar(50)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([email], map: "idx_email_verifications_email")
+  @@index([expiresAt], map: "idx_email_verifications_expires_at")
+  @@map("email_verifications")
+}
+
+

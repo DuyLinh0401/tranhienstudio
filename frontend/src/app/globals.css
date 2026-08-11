@@ -1,0 +1,213 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #F7F5F0;
+  --surface: #FFFFFF;
+  --text-primary: #1C1C1A;
+  --text-secondary: #6B6963;
+  --accent: #8A6A4A;
+  --accent-dark: #62472F;
+  --border: #E5E1D8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--background);
+    color: var(--text-primary);
+  }
+
+  body {
+    font-family: var(--font-manrope), sans-serif;
+    overflow-x: hidden;
+    background-color: var(--background);
+  }
+
+  h1, h2, h3, h4, .font-serif-heading {
+    font-family: var(--font-cormorant), serif;
+  }
+}
+
+/* High-End Architectural Magazine Editorial Typography Styling (Refined Proportions) */
+.article-prose-luxury {
+  color: #2D2A26;
+  font-size: 0.925rem;
+  line-height: 1.75;
+}
+
+/* First Paragraph Drop Cap (Balanced Scale) */
+.article-prose-luxury > p:first-of-type::first-letter {
+  font-family: var(--font-cormorant), serif;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 0.95;
+  float: left;
+  margin-right: 0.5rem;
+  margin-top: 0.1rem;
+  color: #8A6A4A;
+}
+
+/* Headings Styling */
+.article-prose-luxury h1,
+.article-prose-luxury h2 {
+  font-family: var(--font-cormorant), serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #1C1C1A;
+  margin-top: 1.75rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  position: relative;
+  padding-left: 0.85rem;
+  border-left: 3px solid #8A6A4A;
+}
+
+.article-prose-luxury h3,
+.article-prose-luxury h4 {
+  font-family: var(--font-cormorant), serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #8A6A4A;
+  margin-top: 1.35rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.35;
+}
+
+/* Paragraphs */
+.article-prose-luxury p {
+  font-size: 0.925rem;
+  margin-bottom: 1rem;
+  color: #4A4540;
+  letter-spacing: 0.01em;
+  line-height: 1.75;
+}
+
+/* Lists (Unordered & Ordered) */
+.article-prose-luxury ul {
+  list-style: none;
+  padding-left: 0;
+  margin-top: 0.85rem;
+  margin-bottom: 1.35rem;
+  background-color: #FAF8F5;
+  border: 1px solid #E5E1D8;
+  padding: 1rem 1.25rem;
+}
+
+.article-prose-luxury ul li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: #2D2A26;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.article-prose-luxury ul li:last-child {
+  margin-bottom: 0;
+}
+
+.article-prose-luxury ul li::before {
+  content: "◆";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.1rem;
+  color: #8A6A4A;
+  font-size: 0.6rem;
+}
+
+.article-prose-luxury ol {
+  counter-reset: custom-counter;
+  list-style: none;
+  padding-left: 0;
+  margin-top: 0.85rem;
+  margin-bottom: 1.35rem;
+  background-color: #FAF8F5;
+  border: 1px solid #E5E1D8;
+  padding: 1rem 1.25rem;
+}
+
+.article-prose-luxury ol li {
+  counter-increment: custom-counter;
+  position: relative;
+  padding-left: 2rem;
+  margin-bottom: 0.6rem;
+  color: #2D2A26;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.article-prose-luxury ol li:last-child {
+  margin-bottom: 0;
+}
+
+.article-prose-luxury ol li::before {
+  content: counter(custom-counter, decimal-leading-zero);
+  position: absolute;
+  left: 0.25rem;
+  top: 0;
+  font-family: var(--font-cormorant), serif;
+  font-weight: 700;
+  color: #8A6A4A;
+  font-size: 1rem;
+}
+
+/* Blockquotes */
+.article-prose-luxury blockquote {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.75rem;
+  background-color: #F3EFE6;
+  border-left: 4px solid #8A6A4A;
+  font-family: var(--font-cormorant), serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  color: #1C1C1A;
+  position: relative;
+}
+
+.article-prose-luxury blockquote::before {
+  content: "“";
+  font-size: 3.5rem;
+  position: absolute;
+  top: -0.5rem;
+  left: 0.65rem;
+  color: rgba(138, 106, 74, 0.18);
+  font-family: serif;
+}
+
+/* Images & Figures */
+.article-prose-luxury figure {
+  margin: 1.75rem 0;
+}
+
+.article-prose-luxury img {
+  width: 100%;
+  height: auto;
+  border: 1px solid #E5E1D8;
+}
+
+.article-prose-luxury figcaption {
+  text-align: center;
+  font-size: 0.75rem;
+  color: #6B6963;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F7F5F0;
+}
+::-webkit-scrollbar-thumb {
+  background: #8A6A4A;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #62472F;
+}
